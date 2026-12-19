@@ -1,0 +1,39 @@
+# Deprecify on this repository: a check on every pull request and push to main, and
+# migration pull requests when you run it by hand (Actions -> Deprecify -> Run workflow).
+name: Deprecify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  check:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # one summary comment on the pull request
+      security-events: write # findings in Security -> Code scanning
+    steps:
+      - uses: actions/checkout@v4
+      - id: deprecify
+        uses: Deprecify-Labs/deprecify@v1.0.0
+      - name: Show what it found
+        run: echo "Deprecify found ${{ steps.deprecify.outputs.findings }} deprecations"
+
+  migrate:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the deprecify/<recipe> branches
+      pull-requests: write # open the pull requests
+    steps:
+      - uses: actions/checkout@v4
+      - id: deprecify
+        uses: Deprecify-Labs/deprecify@v1.0.0
+        with:
+          mode: migrate # runs the tests before and after in Docker, keeps what passes
+      - name: Show the pull requests
+        run: echo "Opened or updated ${{ steps.deprecify.outputs.pull-requests }}"

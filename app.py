@@ -3,34 +3,35 @@
 import os
 
 import openai
-from openai.error import InvalidRequestError, RateLimitError as Slow
+from openai import BadRequestError as InvalidRequestError, RateLimitError as Slow
 
 openai.api_key = os.getenv("OPENAI_API_KEY")
+client = openai.OpenAI(api_key=openai.api_key or os.environ.get("OPENAI_API_KEY", ""))
 
 
 def ask(prompt):
     try:
-        resp = openai.ChatCompletion.create(
+        resp = client.chat.completions.create(
             model="gpt-4o",
             messages=[{"role": "user", "content": prompt}],
-            request_timeout=30,
+            timeout=30,
         )
-    except (Slow, openai.error.Timeout):
+    except (Slow, openai.APITimeoutError):
         return None
     except InvalidRequestError:
         raise
-    message = resp["choices"][0]["message"]
-    return message["content"], resp["usage"]["total_tokens"]
+    message = resp.choices[0].message
+    return message.content, resp.usage.total_tokens
 
 
 def stream(prompt):
-    chunks = openai.ChatCompletion.create(
+    chunks = client.chat.completions.create(
         model="gpt-4o", messages=[{"role": "user", "content": prompt}], stream=True
     )
     for chunk in chunks:
-        yield chunk["choices"][0]["delta"].get("content", "")
+        yield (chunk.choices[0].delta.content or "")
 
 
 def embed(text, key):
-    data = openai.Embedding.create(input=text, engine="text-embedding-3-small", api_key=key)
-    return [d["embedding"] for d in data["data"]]
+    data = client.with_options(api_key=key).embeddings.create(input=text, model="text-embedding-3-small")
+    return [d.embedding for d in data.data]

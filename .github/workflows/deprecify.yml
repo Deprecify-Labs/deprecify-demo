@@ -1,5 +1,5 @@
-# Deprecify on this repository: a check on every pull request and push to main, and
-# migration pull requests when you run it by hand (Actions -> Deprecify -> Run workflow).
+# Deprecify on this repository: everything it can find on every pull request and push to main,
+# and migration pull requests when you run it by hand (Actions -> Deprecify -> Run workflow).
 name: Deprecify
 
 on:
@@ -9,19 +9,25 @@ on:
   workflow_dispatch:
 
 jobs:
-  check:
+  audit:
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write # one summary comment on the pull request
+      pull-requests: write # one comment on the pull request: what is new, and what is fixed
       security-events: write # findings in Security -> Code scanning
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: deprecify
-        uses: Deprecify-Labs/deprecify@v1.0.0
+        uses: Deprecify-Labs/deprecify@v2.0.0
+        with:
+          audit: true
+      - uses: actions/upload-artifact@v7 # the whole dashboard, as one HTML file
+        with:
+          name: deprecify-report
+          path: ${{ steps.deprecify.outputs.report }}
       - name: Show what it found
-        run: echo "Deprecify found ${{ steps.deprecify.outputs.findings }} deprecations"
+        run: echo "Health score ${{ steps.deprecify.outputs.score }} of 100, ${{ steps.deprecify.outputs.findings }} problems"
 
   migrate:
     if: github.event_name == 'workflow_dispatch'
@@ -30,9 +36,9 @@ jobs:
       contents: write # push the deprecify/<recipe> branches
       pull-requests: write # open the pull requests
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: deprecify
-        uses: Deprecify-Labs/deprecify@v1.0.0
+        uses: Deprecify-Labs/deprecify@v2.0.0
         with:
           mode: migrate # runs the tests before and after in Docker, keeps what passes
       - name: Show the pull requests

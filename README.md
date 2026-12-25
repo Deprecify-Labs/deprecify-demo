@@ -9,12 +9,13 @@ finding that and fixing it, with the
 |---|---|
 | `app.py` | `openai.ChatCompletion` and `openai.Embedding`, removed in openai 1.0; `gpt-4o` |
 | `tests/test_app.py` | Mocks written for openai 0.x |
-| `requirements.txt` | `openai==0.28.1` |
+| `requirements.txt` | `openai==0.28.1`, which is far behind |
 
 ## What the workflows do
 
-- **Deprecify, check** (every pull request and push to `main`): findings in the job summary, in
-  Security → Code scanning, and as one comment on each pull request.
+- **Deprecify, audit** (every pull request and push to `main`): a health score and every problem, in
+  the job summary, in Security → Code scanning, and as one comment on each pull request that says what
+  is new and what is fixed. The run also keeps the whole dashboard as one HTML file.
 - **Deprecify, migrate** (Actions → Deprecify → Run workflow): one pull request per fix,
   `deprecify/openai-python-v1` and `deprecify/model-ids`, each with the tests run before and
   after in Docker. It never merges them.
@@ -24,6 +25,9 @@ Try it on your own machine:
 
 ```bash
 pipx install deprecify
-deprecify check .
-deprecify migrate .              # shows the fixes; --apply writes them
+deprecify ui                     # the dashboard, with Fix it
+deprecify audit                  # the same list, in the terminal
+deprecify migrate                # shows the fixes; --apply writes them
 ```
+
+A bigger example, with nothing to install: [the dashboard in your browser](https://deprecify.pages.dev/try).
